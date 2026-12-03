@@ -18,15 +18,27 @@ type JUnit struct {
 	showSuccessRule bool
 }
 
-// NewJUnit creates a new JUnit with the given writer.
-func NewJUnit(w io.Writer, hideMessage, showSuccessRule bool) *JUnit {
-	jUnit := JUnit{
-		Writer:          w,
-		hideMessage:     hideMessage,
-		showSuccessRule: showSuccessRule,
-	}
+// JUnitOptions configures a JUnit outputter.
+type JUnitOptions struct {
+	// HideMessage omits the violation message from the test name of failures.
+	HideMessage bool
 
-	return &jUnit
+	// ShowSuccessRule appends the rule name to the test name of successes.
+	ShowSuccessRule bool
+}
+
+// NewJUnit creates a new JUnit with the given writer.
+func NewJUnit(w io.Writer, hideMessage bool) *JUnit {
+	return NewJUnitWithOptions(w, JUnitOptions{HideMessage: hideMessage})
+}
+
+// NewJUnitWithOptions creates a new JUnit with the given writer and options.
+func NewJUnitWithOptions(w io.Writer, opts JUnitOptions) *JUnit {
+	return &JUnit{
+		Writer:          w,
+		hideMessage:     opts.HideMessage,
+		showSuccessRule: opts.ShowSuccessRule,
+	}
 }
 
 // Output outputs the results.

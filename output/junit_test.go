@@ -150,7 +150,7 @@ This is the rest of the description of the failed test`}},
 			}
 
 			buf := new(bytes.Buffer)
-			if err := NewJUnit(buf, tt.hideMessage, tt.showRule).Output(tt.input); err != nil {
+			if err := NewJUnitWithOptions(buf, JUnitOptions{HideMessage: tt.hideMessage, ShowSuccessRule: tt.showRule}).Output(tt.input); err != nil {
 				t.Fatal("output junit:", err)
 			}
 			actual := buf.String()

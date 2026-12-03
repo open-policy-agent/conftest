@@ -88,7 +88,10 @@ func newOutputter(format string, options Options) Outputter {
 	case OutputTable:
 		return NewTable(options.File)
 	case OutputJUnit:
-		return NewJUnit(options.File, options.JUnitHideMessage, options.JUnitShowRule)
+		return NewJUnitWithOptions(options.File, JUnitOptions{
+			HideMessage:     options.JUnitHideMessage,
+			ShowSuccessRule: options.JUnitShowRule,
+		})
 	case OutputGitHub:
 		return NewGitHub(options.File, options.GitHubHidePassed)
 	case OutputAzureDevOps:
