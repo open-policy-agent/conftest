@@ -42,6 +42,6 @@ func (j *JSON) Output(results CheckResults) error {
 		return fmt.Errorf("indent: %w", err)
 	}
 
-	fmt.Fprintln(j.Writer, out.String())
-	return nil
+	_, err = fmt.Fprintln(j.Writer, out.String())
+	return err
 }
