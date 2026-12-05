@@ -136,3 +136,52 @@ func TestCycloneDXParserReturnsDecodeErrors(t *testing.T) {
 		t.Fatalf("expected decode error, got %v", err)
 	}
 }
+
+func TestCycloneDXParserXML(t *testing.T) {
+	t.Parallel()
+
+	sbom := `<?xml version="1.0" encoding="UTF-8"?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.5" serialNumber="urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79" version="1">
+  <metadata>
+    <component type="application">
+      <name>acme-app</name>
+      <version>1.0.0</version>
+    </component>
+  </metadata>
+  <components>
+    <component type="library">
+      <name>example-lib</name>
+      <version>2.3.4</version>
+    </component>
+  </components>
+</bom>`
+
+	parser := &Parser{}
+
+	var input any
+	if err := parser.Unmarshal([]byte(sbom), &input); err != nil {
+		t.Fatalf("parser should not have thrown an error: %v", err)
+	}
+
+	doc, ok := input.(map[string]any)
+	if !ok {
+		t.Fatalf("expected map[string]any, got %T", input)
+	}
+	if got := doc["bomFormat"]; got != "CycloneDX" {
+		t.Fatalf("bomFormat = %v, want CycloneDX", got)
+	}
+	if got := doc["specVersion"]; got != "1.5" {
+		t.Fatalf("specVersion = %v, want 1.5", got)
+	}
+	if got := doc["serialNumber"]; got != "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79" {
+		t.Fatalf("serialNumber = %v, want urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79", got)
+	}
+	components, ok := doc["components"].([]any)
+	if !ok || len(components) != 1 {
+		t.Fatalf("expected 1 component, got %v", doc["components"])
+	}
+	comp := components[0].(map[string]any)
+	if got := comp["name"]; got != "example-lib" {
+		t.Fatalf("component name = %v, want example-lib", got)
+	}
+}
