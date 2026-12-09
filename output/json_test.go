@@ -2,6 +2,8 @@ package output
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"strings"
 	"testing"
 )
@@ -156,5 +158,17 @@ func TestJSON(t *testing.T) {
 				t.Errorf("Unexpected output.expected %v actual %v", expected, actual)
 			}
 		})
+	}
+}
+
+func TestJSONOutputWriteError(t *testing.T) {
+	reader, writer := io.Pipe()
+	if err := reader.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	err := NewJSON(writer).Output(CheckResults{{FileName: "config.json"}})
+	if !errors.Is(err, io.ErrClosedPipe) {
+		t.Fatalf("JSON.Output() error = %v, want %v", err, io.ErrClosedPipe)
 	}
 }
