@@ -242,7 +242,7 @@ func TestFilterNamespaces(t *testing.T) {
 	}
 }
 
-func TestRunCombinedTestID(t *testing.T) {
+func TestRunCombinedName(t *testing.T) {
 	files := []string{
 		"../examples/combine/team.yaml",
 		"../examples/combine/user1.yaml",
@@ -250,12 +250,12 @@ func TestRunCombinedTestID(t *testing.T) {
 	}
 
 	tests := []struct {
-		name     string
-		testID   string
-		wantName string
+		name        string
+		combineName string
+		wantName    string
 	}{
 		{name: "default name", wantName: "Combined"},
-		{name: "custom name", testID: "prod1", wantName: "prod1"},
+		{name: "custom name", combineName: "prod1", wantName: "prod1"},
 	}
 
 	for _, tt := range tests {
@@ -265,7 +265,7 @@ func TestRunCombinedTestID(t *testing.T) {
 				Namespace:   []string{"main"},
 				Combine:     true,
 				RegoVersion: "v1",
-				TestID:      tt.testID,
+				CombineName: tt.combineName,
 			}
 
 			results, err := runner.Run(context.Background(), files)

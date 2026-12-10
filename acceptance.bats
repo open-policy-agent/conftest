@@ -489,8 +489,8 @@ EOF"
   [[ "$output" =~ "2 tests, 1 passed, 0 warnings, 1 failure" ]]
 }
 
-@test "Can name the combined result with test-id" {
-  run ./conftest test -p examples/combine/policy examples/combine/team.yaml examples/combine/user1.yaml examples/combine/user2.yaml --combine --test-id prod1
+@test "Can name the combined result with combine-name" {
+  run ./conftest test -p examples/combine/policy examples/combine/team.yaml examples/combine/user1.yaml examples/combine/user2.yaml --combine --combine-name prod1
 
   [ "$status" -eq 1 ]
   [[ "$output" =~ "FAIL - prod1 -" ]]
