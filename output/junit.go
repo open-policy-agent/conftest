@@ -13,18 +13,32 @@ import (
 // JUnit represents an Outputter that outputs
 // results in JUnit format.
 type JUnit struct {
-	Writer      io.Writer
-	hideMessage bool
+	Writer          io.Writer
+	hideMessage     bool
+	showSuccessRule bool
+}
+
+// JUnitOptions configures a JUnit outputter.
+type JUnitOptions struct {
+	// HideMessage omits the violation message from the test name of failures.
+	HideMessage bool
+
+	// ShowSuccessRule appends the rule name to the test name of successes.
+	ShowSuccessRule bool
 }
 
 // NewJUnit creates a new JUnit with the given writer.
 func NewJUnit(w io.Writer, hideMessage bool) *JUnit {
-	jUnit := JUnit{
-		Writer:      w,
-		hideMessage: hideMessage,
-	}
+	return NewJUnitWithOptions(w, JUnitOptions{HideMessage: hideMessage})
+}
 
-	return &jUnit
+// NewJUnitWithOptions creates a new JUnit with the given writer and options.
+func NewJUnitWithOptions(w io.Writer, opts JUnitOptions) *JUnit {
+	return &JUnit{
+		Writer:          w,
+		hideMessage:     opts.HideMessage,
+		showSuccessRule: opts.ShowSuccessRule,
+	}
 }
 
 // Output outputs the results.
@@ -63,8 +77,12 @@ func (j *JUnit) Output(results CheckResults) error {
 		}
 
 		for s := 0; s < result.Successes; s++ {
+			name := result.FileName
+			if j.showSuccessRule && s < len(result.SuccessRules) {
+				name = fmt.Sprintf("%s - %s", result.FileName, result.SuccessRules[s])
+			}
 			successfulTest := parser.Test{
-				Name:   j.formatTestName(result.FileName, ""),
+				Name:   name,
 				Result: parser.PASS,
 			}
 
