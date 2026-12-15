@@ -65,7 +65,23 @@ func separateSubDocuments(data []byte) [][]byte {
 		// Single document
 		return [][]byte{data}
 	}
+
+	// Comments and empty lines before the first document separator are not a document
+	if isBlankOrComments(parts[0]) {
+		parts = parts[1:]
+	}
 	return parts
+}
+
+func isBlankOrComments(data []byte) bool {
+	for _, line := range bytes.Split(data, lf) {
+		line = bytes.TrimSpace(line)
+		if len(line) == 0 || line[0] == '#' {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 func unmarshalMultipleDocuments(subDocuments [][]byte, v any) error {
