@@ -86,6 +86,67 @@ also_valid: true`),
 				shouldError:    true,
 			},
 			{
+				name: "comments before document start",
+				controlConfigs: []byte(`# This is a comment
+# Another comment
+---
+preflight:
+  enabled: true`),
+				expectedResult: map[string]any{
+					"preflight": map[string]any{
+						"enabled": true,
+					},
+				},
+				shouldError: false,
+			},
+			{
+				name: "empty lines before document start",
+				controlConfigs: []byte(`
+
+---
+preflight:
+  enabled: true`),
+				expectedResult: map[string]any{
+					"preflight": map[string]any{
+						"enabled": true,
+					},
+				},
+				shouldError: false,
+			},
+			{
+				name: "comments and empty lines before document start",
+				controlConfigs: []byte(`# This is a comment
+
+# Another comment
+
+---
+preflight:
+  enabled: true`),
+				expectedResult: map[string]any{
+					"preflight": map[string]any{
+						"enabled": true,
+					},
+				},
+				shouldError: false,
+			},
+			{
+				name: "comments before multiple documents",
+				controlConfigs: []byte(`# comment
+---
+sample: true
+---
+hello: true`),
+				expectedResult: []any{
+					map[string]any{
+						"sample": true,
+					},
+					map[string]any{
+						"hello": true,
+					},
+				},
+				shouldError: false,
+			},
+			{
 				name: "yaml with version directive",
 				controlConfigs: []byte(`%YAML 1.1
 ---
