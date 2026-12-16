@@ -111,6 +111,22 @@ FAIL - Combined - Deployment hello-kubernetes has selector hello-kubernetes that
 This is just the tip of the iceberg. Now you can ensure that duplicate values
 match across the entirety of your configuration files.
 
+### `--combine-name`
+
+By default the combined result is reported under the name `Combined`. When
+conftest is run several times against different sets of files, `--combine-name`
+gives each run its own name in the output:
+
+```console
+$ conftest test service.yaml deployment.yaml --combine --combine-name prod
+
+FAIL - prod - Deployment hello-kubernetes has selector hello-kubernetes that does not match any Services
+
+1 test, 0 passed, 0 warnings, 1 failure, 0 exceptions
+```
+
+The flag has no effect unless `--combine` is also set.
+
 ## `--config-file (-c)`
 
 Sets the location of the Conftest configuration file
