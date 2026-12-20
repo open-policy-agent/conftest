@@ -3,6 +3,7 @@ package yaml
 import (
 	"bytes"
 	"fmt"
+	"regexp"
 	"slices"
 
 	"sigs.k8s.io/yaml"
@@ -15,6 +16,10 @@ var (
 	lf   = []byte{'\n'}
 	crlf = []byte{'\r', '\n'}
 	sep  = []byte{'-', '-', '-'}
+
+	// documentSeparator matches a "---" line between two documents. The
+	// marker may be followed by trailing whitespace or a comment.
+	documentSeparator = regexp.MustCompile(`\r?\n---(?:[ \t]+#[^\r\n]*|[ \t]*)\r?\n`)
 )
 
 // Unmarshal unmarshals YAML files.
@@ -45,7 +50,7 @@ func separateSubDocuments(data []byte) [][]byte {
 	separator := slices.Concat(linebreak, sep, linebreak)
 
 	// Count actual document separators
-	parts := bytes.Split(data, separator)
+	parts := splitDocuments(data)
 
 	// If we have a directive, first part is not a separate document
 	if bytes.HasPrefix(data, []byte("%")) {
@@ -66,6 +71,20 @@ func separateSubDocuments(data []byte) [][]byte {
 		return [][]byte{data}
 	}
 	return parts
+}
+
+// splitDocuments splits data around each document separator. Like
+// bytes.Split, the returned parts have their capacity capped, so appending
+// to one does not overwrite the next.
+func splitDocuments(data []byte) [][]byte {
+	var parts [][]byte
+	start := 0
+	for _, loc := range documentSeparator.FindAllIndex(data, -1) {
+		parts = append(parts, data[start:loc[0]:loc[0]])
+		start = loc[1]
+	}
+
+	return append(parts, data[start:])
 }
 
 func unmarshalMultipleDocuments(subDocuments [][]byte, v any) error {
