@@ -86,6 +86,35 @@ also_valid: true`),
 				shouldError:    true,
 			},
 			{
+				name:           "document separators with comments and trailing whitespace",
+				controlConfigs: []byte("sample: true\n--- # second document\nhello: true\n---  \nnice: true"),
+				expectedResult: []any{
+					map[string]any{
+						"sample": true,
+					},
+					map[string]any{
+						"hello": true,
+					},
+					map[string]any{
+						"nice": true,
+					},
+				},
+				shouldError: false,
+			},
+			{
+				name:           "document separators with comments and crlf line endings",
+				controlConfigs: []byte("sample: true\r\n--- # second document\r\nhello: true"),
+				expectedResult: []any{
+					map[string]any{
+						"sample": true,
+					},
+					map[string]any{
+						"hello": true,
+					},
+				},
+				shouldError: false,
+			},
+			{
 				name: "yaml with version directive",
 				controlConfigs: []byte(`%YAML 1.1
 ---
