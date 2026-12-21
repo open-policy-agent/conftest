@@ -3,7 +3,6 @@ package cyclonedx
 import (
 	"bytes"
 	"encoding/json"
-	"encoding/xml"
 	"fmt"
 
 	"github.com/CycloneDX/cyclonedx-go"
@@ -27,15 +26,14 @@ func (*Parser) Unmarshal(p []byte, v any) error {
 	temp := p
 
 	if bomFileFormat == cyclonedx.BOMFileFormatXML {
-		var data cyclonedx.BOM
-		if err := xml.Unmarshal(p, &data); err != nil {
-			return fmt.Errorf("unmarshaling XML error: %v", err)
+		if bom.BOMFormat == "" {
+			bom.BOMFormat = cyclonedx.BOMFormat
 		}
-		if d, err := json.Marshal(data); err == nil {
-			temp = d
-		} else {
-			return fmt.Errorf("marshaling JSON error: %v", err)
+		d, err := json.Marshal(bom)
+		if err != nil {
+			return fmt.Errorf("marshaling JSON error: %w", err)
 		}
+		temp = d
 	}
 
 	err := json.Unmarshal(temp, v)
