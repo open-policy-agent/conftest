@@ -2,7 +2,7 @@ module github.com/open-policy-agent/conftest
 
 go 1.26.8
 
-toolchain go1.27.1
+toolchain go1.27.5
 
 require (
 	cuelang.org/go v0.18.0
