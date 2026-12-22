@@ -80,6 +80,17 @@ func (g *GitHub) writeLn(msg string, args ...any) {
 // escapeProperty escapes a workflow command property value. ':' and ',' delimit
 // the property block, so a file name containing either would end it early.
 // https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands
+// escapeNewlines percent-encodes CR/LF so untrusted file names, namespaces,
+// or policy messages cannot break out of a single CI logging command line.
+// Literal '%' characters are left untouched so prose such as "50% of capacity"
+// stays intact (see TestGitHub).
+func escapeNewlines(v string) string {
+	return strings.NewReplacer(
+		"\r", "%0D",
+		"\n", "%0A",
+	).Replace(v)
+}
+
 func escapeProperty(v string) string {
 	return strings.NewReplacer(
 		"%", "%25",
@@ -101,7 +112,7 @@ func (g *GitHub) writeLoc(level githubLevel, loc *Location, msg string, args ...
 
 	// Format the message first: the escaped file name contains '%' sequences
 	// that must not be read as verbs by the final Fprintf.
-	g.writeLn("%s", fmt.Sprintf("::%s file=%s,line=%s::%s", level, escapeProperty(loc.File), loc.Line, msg))
+	g.writeLn("%s", fmt.Sprintf("::%s file=%s,line=%s::%s", level, escapeProperty(loc.File), loc.Line, escapeNewlines(msg)))
 }
 
 func (g *GitHub) writeLocs(level githubLevel, fileLoc, ogLoc *Location, msg string, args ...any) {
