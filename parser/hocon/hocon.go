@@ -1,6 +1,7 @@
 package hocon
 
 import (
+	"math"
 	"strconv"
 
 	"github.com/go-akka/configuration"
@@ -15,33 +16,30 @@ type Parser struct{}
 // Unmarshal unmarshals HOCON files.
 func (i *Parser) Unmarshal(p []byte, v any) error {
 	rootCfg := configuration.ParseString(string(p))
-	result := make(map[string]any)
 
-	for _, key := range rootCfg.Root().GetObject().GetKeys() {
-		result[key] = getValue(rootCfg, key)
-	}
-
-	return convert.Remarshal("hocon", result, v)
+	return convert.Remarshal("hocon", getObject(rootCfg.Root().GetObject()), v)
 }
 
-// getValue returns the value bound at the given path. Only paths that hold an
-// object are traversed, so the object of a scalar is never asked for its keys.
-func getValue(rootCfg *configuration.Config, path string) any {
-	if rootCfg.IsObject(path) {
-		return getConfig(rootCfg, rootCfg.GetConfig(path), path)
-	}
-
-	return convertType(rootCfg.GetValue(path))
-}
-
-func getConfig(rootCfg, cfg *configuration.Config, path string) map[string]any {
+// getObject converts an object by looking its keys up directly. Joining them
+// into a dotted path would split quoted keys that contain a dot.
+func getObject(obj *hocon.HoconObject) map[string]any {
 	result := make(map[string]any)
 
-	for _, key := range cfg.Root().GetObject().GetKeys() {
-		result[key] = getValue(rootCfg, path+"."+key)
+	for _, key := range obj.GetKeys() {
+		result[key] = getValue(obj.GetKey(key))
 	}
 
 	return result
+}
+
+// getValue returns the converted value. Only objects are traversed, so a scalar
+// is never asked for its keys.
+func getValue(value *hocon.HoconValue) any {
+	if value.IsObject() {
+		return getObject(value.GetObject())
+	}
+
+	return convertType(value)
 }
 
 func convertType(value *hocon.HoconValue) any {
@@ -58,9 +56,11 @@ func convertType(value *hocon.HoconValue) any {
 	}
 }
 
+// isNumberLiteral reports whether f is a number that JSON can represent, which
+// excludes the NaN and infinity spellings accepted by ParseFloat.
 func isNumberLiteral(f string) bool {
-	_, err := strconv.ParseFloat(f, 64)
-	return err == nil
+	n, err := strconv.ParseFloat(f, 64)
+	return err == nil && !math.IsNaN(n) && !math.IsInf(n, 0)
 }
 
 func isBooleanLiteral(b string) bool {
