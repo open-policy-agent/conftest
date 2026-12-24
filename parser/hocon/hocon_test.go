@@ -96,3 +96,49 @@ service {
 		})
 	}
 }
+
+func TestHoconUnmarshalQuotedKeys(t *testing.T) {
+	input := `"a.b" = 1
+akka.actor.deployment {
+	"/router.main/*" {
+		nr-of-instances = 5
+	}
+}`
+	expected := map[string]any{
+		"a.b": 1.0,
+		"akka": map[string]any{
+			"actor": map[string]any{
+				"deployment": map[string]any{
+					"/router.main/*": map[string]any{
+						"nr-of-instances": 5.0,
+					},
+				},
+			},
+		},
+	}
+
+	var got any
+	if err := (&Parser{}).Unmarshal([]byte(input), &got); err != nil {
+		t.Fatalf("Unmarshal() error = %v", err)
+	}
+
+	if diff := cmp.Diff(expected, got); diff != "" {
+		t.Errorf("Unmarshal() produced an unexpected diff (-want +got):\n%s", diff)
+	}
+}
+
+// JSON has no representation for these numbers, so they are kept as strings.
+func TestHoconUnmarshalNonFiniteNumbers(t *testing.T) {
+	for _, value := range []string{"nan", "inf", "-inf", "infinity"} {
+		t.Run(value, func(t *testing.T) {
+			var got any
+			if err := (&Parser{}).Unmarshal([]byte("a = "+value+"\n"), &got); err != nil {
+				t.Fatalf("Unmarshal() error = %v", err)
+			}
+
+			if diff := cmp.Diff(map[string]any{"a": value}, got); diff != "" {
+				t.Errorf("Unmarshal() produced an unexpected diff (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
