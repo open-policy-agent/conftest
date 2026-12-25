@@ -41,3 +41,29 @@ func TestJSONParser(t *testing.T) {
 		t.Error("there should be at least one item defined in the parsed file, but none found")
 	}
 }
+
+func TestUnmarshalUTF8BOM(t *testing.T) {
+	p := &Parser{}
+	const bom = "\uFEFF"
+	const document = "{\n  // Example configuration\n  \"name\": \"a" + bom + "b\"\n}"
+
+	for _, prefix := range []string{"", bom} {
+		var got map[string]string
+		if err := p.Unmarshal([]byte(prefix+document), &got); err != nil {
+			t.Fatalf("prefix %q: %v", prefix, err)
+		}
+		if got["name"] != "a"+bom+"b" {
+			t.Fatalf("prefix %q: name = %q, want %q", prefix, got["name"], "a"+bom+"b")
+		}
+	}
+}
+
+func TestUnmarshalInvalidBOMInput(t *testing.T) {
+	p := &Parser{}
+	for _, input := range []string{"\uFEFF\uFEFF{}", " \uFEFF{}", "\uFEFF{/* comment */", "\uFEFF{\"v\":1,}"} {
+		var got any
+		if err := p.Unmarshal([]byte(input), &got); err == nil {
+			t.Errorf("expected an error for %q", input)
+		}
+	}
+}
