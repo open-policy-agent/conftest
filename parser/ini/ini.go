@@ -23,7 +23,9 @@ func (i *Parser) Unmarshal(p []byte, v any) error {
 	result := make(map[string]map[string]any)
 	for _, s := range cfg.Sections() {
 		sectionName := s.Name()
-		if sectionName == "DEFAULT" {
+		// The default section always exists, so only report it when the file
+		// has keys before the first header or under [DEFAULT].
+		if sectionName == ini.DefaultSection && len(s.Keys()) == 0 {
 			continue
 		}
 
