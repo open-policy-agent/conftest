@@ -1,6 +1,7 @@
 package ini
 
 import (
+	"reflect"
 	"testing"
 )
 
@@ -67,6 +68,49 @@ func TestNonFiniteLiterals(t *testing.T) {
 			}
 			if got := input["settings"]["value"]; got != value {
 				t.Fatalf("got %v, want string %q", got, value)
+			}
+		})
+	}
+}
+
+func TestDefaultSection(t *testing.T) {
+	testTable := []struct {
+		name           string
+		input          string
+		expectedOutput map[string]any
+	}{
+		{
+			name:  "keys before the first section",
+			input: "app_mode = production\n[server]\nhttp_port = 3000",
+			expectedOutput: map[string]any{
+				"DEFAULT": map[string]any{"app_mode": "production"},
+				"server":  map[string]any{"http_port": 3000.0},
+			},
+		},
+		{
+			name:  "explicit default section",
+			input: "[DEFAULT]\ndebug = true",
+			expectedOutput: map[string]any{
+				"DEFAULT": map[string]any{"debug": true},
+			},
+		},
+		{
+			name:  "no default keys",
+			input: "[server]\nhttp_port = 3000",
+			expectedOutput: map[string]any{
+				"server": map[string]any{"http_port": 3000.0},
+			},
+		},
+	}
+
+	for _, testUnit := range testTable {
+		t.Run(testUnit.name, func(t *testing.T) {
+			var input any
+			if err := (&Parser{}).Unmarshal([]byte(testUnit.input), &input); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(input, testUnit.expectedOutput) {
+				t.Fatalf("got %v, want %v", input, testUnit.expectedOutput)
 			}
 		})
 	}
