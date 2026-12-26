@@ -359,6 +359,39 @@ EOF"
   [[ "$output" =~ "4 tests, 4 passed" ]]
 }
 
+@test "Can report the coverage of rego tests" {
+  run ./conftest verify --policy ./examples/kubernetes/policy --coverage
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ "\"not_covered_lines\":" ]]
+  [[ ! "$output" =~ "4 tests, 4 passed" ]]
+}
+
+@test "Can report the coverage of rego tests using parse_config()" {
+  run ./conftest verify --policy ./examples/hcl2/policy --data ./examples/hcl2 --coverage
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ "\"coverage\":" ]]
+}
+
+@test "Report the results instead of the coverage when a rego test fails" {
+  run ./conftest verify --policy ./examples/report/policy --policy ./examples/report/fail --coverage
+  [ "$status" -eq 1 ]
+  [[ "$output" =~ "1 test, 0 passed" ]]
+  [[ ! "$output" =~ "\"coverage\":" ]]
+}
+
+@test "Fail when the coverage of rego tests is below the threshold" {
+  run ./conftest verify --policy ./examples/kubernetes/policy --threshold 100
+  [ "$status" -eq 1 ]
+  [[ "$output" =~ "4 tests, 4 passed" ]]
+  [[ "$output" =~ "threshold not met" ]]
+}
+
+@test "Pass when the coverage of rego tests meets the threshold" {
+  run ./conftest verify --policy ./examples/kubernetes/policy --threshold 10
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ "4 tests, 4 passed" ]]
+}
+
 @test "Can parse inputs with 'conftest parse'" {
   run ./conftest parse examples/docker/Dockerfile
   [ "$status" -eq 0 ]
