@@ -250,6 +250,26 @@ then use `conftest verify` to execute them and report on the results.
 conftest verify --policy ./policy
 ```
 
+To see which policy lines your tests evaluate, use the `--coverage` flag. When
+all tests pass, it prints a JSON report in the format of `opa test --coverage`
+instead of the test results:
+
+```console
+conftest verify --policy ./policy --coverage
+```
+
+To fail when the coverage is too low, set a minimum percentage with the
+`--threshold` flag. Without `--coverage`, the test results are still printed in
+the format selected by `--output`:
+
+```console
+conftest verify --policy ./policy --threshold 80
+```
+
+The coverage includes all of the loaded policies, even when `--namespace` limits
+the test results. Neither flag can be combined with `--trace`, `--report` or
+`--var-values`.
+
 Further documentation can be found using `conftest verify -h`
 
 #### Writing Unit Tests

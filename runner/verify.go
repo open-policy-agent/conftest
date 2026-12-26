@@ -3,11 +3,13 @@ package runner
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/open-policy-agent/conftest/output"
 	"github.com/open-policy-agent/conftest/policy"
+	"github.com/open-policy-agent/opa/v1/cover"
 	"github.com/open-policy-agent/opa/v1/tester"
 	"github.com/open-policy-agent/opa/v1/topdown"
 )
@@ -28,6 +30,10 @@ type VerifyRunner struct {
 	ShowBuiltinErrors bool `mapstructure:"show-builtin-errors"`
 	VarValues         bool `mapstructure:"var-values"`
 	Namespace         []string
+	Coverage          bool
+	Threshold         float64
+
+	coverageReport *cover.Report
 }
 
 const (
@@ -38,6 +44,13 @@ const (
 
 // Run executes the Rego tests for the given policies.
 func (r *VerifyRunner) Run(ctx context.Context) (output.CheckResults, []*tester.Result, error) {
+	if err := r.validateCoverageOptions(); err != nil {
+		return nil, nil, err
+	}
+	if r.isCoverageOn() {
+		r.coverageReport = nil
+	}
+
 	capabilities, err := policy.LoadCapabilities(r.Capabilities)
 	if err != nil {
 		return nil, nil, fmt.Errorf("load capabilities: %w", err)
@@ -65,6 +78,13 @@ func (r *VerifyRunner) Run(ctx context.Context) (output.CheckResults, []*tester.
 		EnableTracing(enableTracing).
 		SetRuntime(engine.Runtime()).
 		RaiseBuiltinErrors(r.ShowBuiltinErrors)
+
+	var coverage *cover.Cover
+	if r.isCoverageOn() {
+		coverage = cover.New()
+		runner.SetCoverageQueryTracer(coverage)
+	}
+
 	ch, err := runner.RunTests(ctx, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("running tests: %w", err)
@@ -136,7 +156,36 @@ func (r *VerifyRunner) Run(ctx context.Context) (output.CheckResults, []*tester.
 		results = append(results, checkResult)
 	}
 
+	if coverage != nil {
+		report := coverage.Report(engine.Modules())
+		r.coverageReport = &report
+	}
+
 	return results, rawResults, nil
+}
+
+// CoverageReport returns the policy coverage measured by the last Run, or nil
+// when neither Coverage nor Threshold is set.
+func (r *VerifyRunner) CoverageReport() *cover.Report {
+	if !r.isCoverageOn() {
+		return nil
+	}
+	return r.coverageReport
+}
+
+// CheckThreshold returns an error that lists the lines that are not covered
+// when the coverage measured by Run is below Threshold.
+func (r *VerifyRunner) CheckThreshold() error {
+	report := r.CoverageReport()
+	if report == nil || report.Coverage >= r.Threshold {
+		return nil
+	}
+
+	return &cover.CoverageThresholdError{
+		Coverage:  report.Coverage,
+		Threshold: r.Threshold,
+		Report:    report,
+	}
 }
 
 // IsReportOptionOn returns true if the reporting option is turned on, otherwise false.
@@ -144,4 +193,22 @@ func (r *VerifyRunner) IsReportOptionOn() bool {
 	return r.Report == ReportFull ||
 		r.Report == ReportNotes ||
 		r.Report == ReportFails
+}
+
+func (r *VerifyRunner) isCoverageOn() bool {
+	return r.Coverage || r.Threshold > 0
+}
+
+func (r *VerifyRunner) validateCoverageOptions() error {
+	inRange := r.Threshold >= 0 && r.Threshold <= 100
+	if !inRange {
+		return errors.New("coverage threshold must be between 0 and 100")
+	}
+
+	// The OPA test runner does not support coverage and tracing in the same run.
+	if r.isCoverageOn() && (r.Trace || r.IsReportOptionOn() || r.VarValues) {
+		return errors.New("coverage and threshold cannot be combined with trace, report or var-values")
+	}
+
+	return nil
 }

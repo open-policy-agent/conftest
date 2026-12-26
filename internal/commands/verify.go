@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 
@@ -58,6 +59,16 @@ Use '--report' to get a report of the results with a summary. You can scope down
 	'full' - outputs all of the trace events
 	'notes' - outputs the trace events with 'trace(msg)' calls
 	'fails' - outputs the trace events of the failed queries
+
+Use '--coverage' to print a JSON report of the policy lines that the tests evaluated. The report replaces the test
+results, which are only printed when a test fails.
+
+	$ conftest verify --coverage
+
+Use '--threshold' to fail when less than the given percentage of the policy lines is covered. It can be used without
+'--coverage' to keep the test results in the format selected by '--output'.
+
+	$ conftest verify --threshold 80
 `
 
 // NewVerifyCommand creates a new verify command which allows users
@@ -85,6 +96,8 @@ func NewVerifyCommand(ctx context.Context) *cobra.Command {
 				"show-builtin-errors",
 				"var-values",
 				"namespace",
+				"coverage",
+				"threshold",
 			}
 			for _, name := range flagNames {
 				if err := viper.BindPFlag(name, cmd.Flags().Lookup(name)); err != nil {
@@ -129,7 +142,13 @@ func NewVerifyCommand(ctx context.Context) *cobra.Command {
 			}
 
 			exitCode := results.ExitCode()
-			if !runner.Quiet || exitCode != 0 {
+			if runner.Coverage && exitCode == 0 {
+				encoder := json.NewEncoder(os.Stdout)
+				encoder.SetIndent("", "  ")
+				if err := encoder.Encode(runner.CoverageReport()); err != nil {
+					return fmt.Errorf("output coverage: %w", err)
+				}
+			} else if !runner.Quiet || exitCode != 0 {
 				if reporter != nil {
 					if err := reporter.Report(raw, runner.Report); err != nil {
 						return fmt.Errorf("report results: %w", err)
@@ -143,7 +162,7 @@ func NewVerifyCommand(ctx context.Context) *cobra.Command {
 				os.Exit(exitCode)
 			}
 
-			return nil
+			return runner.CheckThreshold()
 		},
 	}
 
@@ -166,6 +185,8 @@ func NewVerifyCommand(ctx context.Context) *cobra.Command {
 	cmd.Flags().StringSlice("proto-file-dirs", []string{}, "A list of directories containing Protocol Buffer definitions")
 	cmd.Flags().Bool("var-values", false, "Show variables and values in failing test expressions")
 	cmd.Flags().StringSliceP("namespace", "n", []string{}, "Verify policies in specific namespaces. Supports glob wildcards (*, ?, [...]) where * matches any sequence of characters including dots (e.g. 'main.*'). When empty, all namespaces are verified")
+	cmd.Flags().Bool("coverage", false, "Print a JSON coverage report instead of the results when all tests pass")
+	cmd.Flags().Float64("threshold", 0, "Fail if the coverage percentage is less than this value")
 
 	return &cmd
 }
