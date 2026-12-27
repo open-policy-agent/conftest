@@ -3,7 +3,9 @@ package output
 import (
 	"fmt"
 	"io"
+	"maps"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/jstemmer/go-junit-report/formatter"
@@ -73,10 +75,10 @@ func (j *JUnit) Output(results CheckResults) error {
 	}
 
 	var report parser.Report
-	for ns, tests := range namespaceTests {
+	for _, ns := range slices.Sorted(maps.Keys(namespaceTests)) {
 		report.Packages = append(report.Packages, parser.Package{
 			Name:  "conftest." + ns,
-			Tests: tests,
+			Tests: namespaceTests[ns],
 		})
 	}
 

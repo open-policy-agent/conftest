@@ -2,10 +2,14 @@ package output
 
 import (
 	"bytes"
+	"encoding/xml"
 	"fmt"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/jstemmer/go-junit-report/formatter"
 )
 
 func TestJUnit(t *testing.T) {
@@ -133,5 +137,37 @@ This is the rest of the description of the failed test`}},
 				t.Errorf("Unexpected output. have:\n %v want:\n %v", actual, expected)
 			}
 		})
+	}
+}
+
+func TestJUnitSuiteOrder(t *testing.T) {
+	results := CheckResults{
+		{Namespace: "echo", FileName: "z.yaml", Successes: 1},
+		{Namespace: "delta", FileName: "delta.yaml", Successes: 1},
+		{Namespace: "charlie", FileName: "charlie.yaml", Successes: 1},
+		{Namespace: "bravo", FileName: "bravo.yaml", Successes: 1},
+		{Namespace: "alpha", FileName: "alpha.yaml", Successes: 1},
+		{Namespace: "echo", FileName: "a.yaml", Successes: 1},
+	}
+	var buf bytes.Buffer
+	if err := NewJUnit(&buf, false).Output(results); err != nil {
+		t.Fatal(err)
+	}
+
+	var report formatter.JUnitTestSuites
+	if err := xml.Unmarshal(buf.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, suite := range report.Suites {
+		names = append(names, suite.Name)
+	}
+	want := []string{"conftest.alpha", "conftest.bravo", "conftest.charlie", "conftest.delta", "conftest.echo"}
+	if !slices.Equal(names, want) {
+		t.Fatalf("suite order: got %v, want %v", names, want)
+	}
+	last := report.Suites[len(report.Suites)-1]
+	if len(last.TestCases) != 2 || last.TestCases[0].Name != "z.yaml" || last.TestCases[1].Name != "a.yaml" {
+		t.Errorf("unexpected test case order in %s: %v", last.Name, last.TestCases)
 	}
 }
