@@ -178,6 +178,12 @@ func TestParsersIncludesCycloneDX(t *testing.T) {
 	}
 }
 
+func TestParsersIncludesJSONC(t *testing.T) {
+	if !slices.Contains(Parsers(), JSONC) {
+		t.Fatalf("Parsers() should include %q", JSONC)
+	}
+}
+
 func TestGroovyParserRegistered(t *testing.T) {
 	actual, err := New(GROOVY)
 	if err != nil {
