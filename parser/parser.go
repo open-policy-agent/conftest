@@ -252,6 +252,7 @@ func Parsers() []string {
 		IGNORE,
 		INI,
 		JSON,
+		JSONC,
 		JSONNET,
 		NGINX,
 		PROPERTIES,
