@@ -206,3 +206,31 @@ func TestJsonnetImports(t *testing.T) {
 		})
 	}
 }
+
+func TestJsonnetImportPrecedence(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll("config/nested", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for path, content := range map[string]string{
+		"values.libsonnet":               `"cwd"`,
+		"config/values.libsonnet":        `"config"`,
+		"config/nested/values.libsonnet": `"nested"`,
+		"config/nested/load.libsonnet":   `import "values.libsonnet"`,
+	} {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	parser := &Parser{}
+	parser.SetPath(filepath.Join("config", "main.jsonnet"))
+	data := []byte(`[import "values.libsonnet", import "nested/load.libsonnet"]`)
+	var got []string
+	if err := parser.Unmarshal(data, &got); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"config", "nested"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
