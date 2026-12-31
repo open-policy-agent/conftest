@@ -18,16 +18,29 @@ func (p *Parser) SetPath(path string) {
 	p.path = path
 }
 
+type snippetImporter struct {
+	jsonnet.FileImporter
+	path string
+}
+
+func (i *snippetImporter) Import(from, path string) (jsonnet.Contents, string, error) {
+	// Only the top-level snippet has no filename. Nested imports already
+	// carry the path of the file that imported them.
+	if from == "" {
+		from = i.path
+	}
+	return i.FileImporter.Import(from, path)
+}
+
 // Unmarshal unmarshals Jsonnet files.
 func (p *Parser) Unmarshal(data []byte, v any) error {
 	vm := jsonnet.MakeVM()
 	vm.ErrorFormatter.SetMaxStackTraceSize(20)
 
-	// If path is set, configure import path to the file's directory
 	if p.path != "" {
-		dir := filepath.Dir(p.path)
-		vm.Importer(&jsonnet.FileImporter{
-			JPaths: []string{dir},
+		vm.Importer(&snippetImporter{
+			FileImporter: jsonnet.FileImporter{JPaths: []string{filepath.Dir(p.path)}},
+			path:         p.path,
 		})
 	}
 
