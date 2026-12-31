@@ -61,10 +61,7 @@ func (p *Parser) Unmarshal(data []byte, v any) error {
 	if err != nil {
 		return fmt.Errorf("look up message type %q: %w", ty, err)
 	}
-	msg, ok := desc.Zero().(protoreflect.ProtoMessage)
-	if !ok {
-		return fmt.Errorf("could not assert ProtoMessage for %q", ty)
-	}
+	msg := desc.New().Interface()
 	if err := prototext.Unmarshal(data, msg); err != nil {
 		return fmt.Errorf("unmarshal textproto: %w", err)
 	}

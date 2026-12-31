@@ -109,6 +109,14 @@ option: OPTION_GOOD
 			wantErr: true,
 			want:    make(map[string]any),
 		},
+		{
+			desc:  "compiled protobuf message from global registry",
+			input: "# proto-message: google.protobuf.FieldDescriptorProto\nname: \"example\"\nnumber: 1\n",
+			want: map[string]any{
+				"name":   "example",
+				"number": float64(1),
+			},
+		},
 	}
 
 	for _, tc := range testCases {
