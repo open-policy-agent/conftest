@@ -77,7 +77,6 @@ func (dp *Parser) Unmarshal(p []byte, v any) error {
 			// As an example, a policy that checks for the below could fail:
 			// input[i].Cmd == "FROM"
 			Cmd:   strings.ToLower(child.Value),
-			Flags: child.Flags,
 			Stage: currentStage(stages),
 		}
 
@@ -86,6 +85,7 @@ func (dp *Parser) Unmarshal(p []byte, v any) error {
 			child = child.Next.Children[0]
 		}
 
+		cmd.Flags = child.Flags
 		cmd.JSON = child.Attributes["json"]
 		for n := child.Next; n != nil; n = n.Next {
 			cmd.Value = append(cmd.Value, n.Value)
