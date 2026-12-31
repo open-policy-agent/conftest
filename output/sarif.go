@@ -91,9 +91,12 @@ func addResult(run *sarif.Run, result Result, namespace, ruleType, level, fileNa
 
 	location := sarif.NewPhysicalLocation()
 	if loc := result.Location; loc != nil {
-		line, _ := strconv.Atoi(loc.Line.String())
-		fileName = loc.File
-		location.Region = sarif.NewRegion().WithStartLine(line).WithEndLine(line)
+		if loc.File != "" {
+			fileName = loc.File
+		}
+		if line, err := strconv.Atoi(loc.Line.String()); err == nil && line > 0 {
+			location.Region = sarif.NewRegion().WithStartLine(line).WithEndLine(line)
+		}
 	}
 	uri := url.URL{Path: filepath.ToSlash(fileName)}
 	location.ArtifactLocation = sarif.NewSimpleArtifactLocation(uri.EscapedPath())

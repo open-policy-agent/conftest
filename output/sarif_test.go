@@ -65,6 +65,86 @@ func TestSARIF_OutputArtifactPaths(t *testing.T) {
 	}
 }
 
+func TestSARIF_OutputPartialLocation(t *testing.T) {
+	tests := []struct {
+		name      string
+		fileName  string
+		location  *Location
+		wantURI   string
+		wantLine  int
+		wantHasRg bool
+	}{
+		{
+			name:      "line only preserves result filename",
+			fileName:  "config.yaml",
+			location:  &Location{Line: json.Number("10")},
+			wantURI:   "config.yaml",
+			wantLine:  10,
+			wantHasRg: true,
+		},
+		{
+			name:      "file only omits region",
+			fileName:  "config.yaml",
+			location:  &Location{File: "other.yaml"},
+			wantURI:   "other.yaml",
+			wantHasRg: false,
+		},
+		{
+			name:      "zero line omits invalid sarif region",
+			fileName:  "config.yaml",
+			location:  &Location{File: "other.yaml", Line: json.Number("0")},
+			wantURI:   "other.yaml",
+			wantHasRg: false,
+		},
+		{
+			name:      "negative line omits invalid sarif region",
+			fileName:  "config.yaml",
+			location:  &Location{Line: json.Number("-3")},
+			wantURI:   "config.yaml",
+			wantHasRg: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			if err := NewSARIF(&buf).Output(CheckResults{{
+				FileName:  tt.fileName,
+				Namespace: "main",
+				Failures: []Result{{
+					Message:  "policy failed",
+					Location: tt.location,
+				}},
+			}}); err != nil {
+				t.Fatal(err)
+			}
+
+			var report sarif.Report
+			if err := json.Unmarshal(buf.Bytes(), &report); err != nil {
+				t.Fatal(err)
+			}
+
+			loc := report.Runs[0].Results[0].Locations[0].PhysicalLocation
+			if got := *loc.ArtifactLocation.URI; got != tt.wantURI {
+				t.Errorf("artifact URI = %q, want %q", got, tt.wantURI)
+			}
+			if !tt.wantHasRg {
+				if loc.Region != nil {
+					t.Errorf("region = %+v, want nil", loc.Region)
+				}
+				return
+			}
+			if loc.Region == nil || loc.Region.StartLine == nil || loc.Region.EndLine == nil {
+				t.Fatalf("region = %+v, want startLine and endLine = %d", loc.Region, tt.wantLine)
+			}
+			if *loc.Region.StartLine != tt.wantLine || *loc.Region.EndLine != tt.wantLine {
+				t.Errorf("region lines = (%d, %d), want (%d, %d)",
+					*loc.Region.StartLine, *loc.Region.EndLine, tt.wantLine, tt.wantLine)
+			}
+		})
+	}
+}
+
 func TestSARIF_Output(t *testing.T) {
 	tests := []struct {
 		name     string
